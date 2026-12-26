@@ -221,7 +221,7 @@ struct FloatView: View {
                 Button(L10n.t("设置…", "Settings…", lang), action: openSettings)
                 Button(L10n.t("提醒记录…", "History…", lang), action: openEvents)
                 Divider()
-                Button(L10n.t("退出 TrafficFloat（停止监测）", "Quit TrafficFloat", lang)) { NSApplication.shared.terminate(nil) }
+                Button(L10n.t("退出 FLOW（停止监测）", "Quit FLOW", lang)) { NSApplication.shared.terminate(nil) }
             }
     }
 
@@ -586,6 +586,7 @@ struct QuotaDetailsContent: View {
                     codexHealthyCard(ch)
                 }
             }
+            MemoryPanel(store: store)
             quotaSection
             Divider()
             modelsSection
@@ -1174,10 +1175,15 @@ struct MenuBarPopoverView: View {
 
     private var statusLabel: (text: String, color: Color) {
         let now = Date()
+        let pressure = [store.localMemory, store.peerOffline ? nil : store.peerMemory].enumerated().compactMap { index, m in
+            m?.fresh(Int(now.timeIntervalSince1970), remote: index == 1) == true ? m?.level : nil
+        }.max() ?? 0
+        if pressure == 4 { return (L10n.t("内存严重", "RAM Critical", lang), .red) }
         if store.settings.enableCodexAlerts, let ch = store.codexHealth {
             if ch.severity == .critical { return (L10n.t("Codex 异常", "Codex Alert", lang), .red) }
             if ch.severity == .warning { return (L10n.t("Codex 预警", "Codex Warn", lang), .orange) }
         }
+        if pressure == 2 { return (L10n.t("内存偏高", "RAM High", lang), .orange) }
         if store.settings.showVpnPlan, let p = store.plan {
             if p.progress >= 0.95 { return (L10n.t("套餐告急", "Plan Critical", lang), .red) }
             if p.progress >= 0.90 { return (L10n.t("套餐预警", "Plan Warn", lang), .orange) }
@@ -1212,7 +1218,7 @@ struct MenuBarPopoverView: View {
 
     private var headerBar: some View {
         HStack(spacing: 8) {
-            Text(L10n.t("流量与额度", "TrafficFloat", lang))
+            Text(L10n.t("FLOW", "FLOW", lang))
                 .font(.headline)
             Text(statusLabel.text)
                 .font(.caption2.weight(.semibold))
@@ -1736,6 +1742,7 @@ struct MenuBarPopoverView: View {
             codexStrip
             modelActivityRow
             quotasGrid
+            MemoryPanel(store: store)
             HStack(alignment: .top, spacing: 8) {
                 modelsCompactBox
                     .frame(maxWidth: .infinity)

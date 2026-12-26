@@ -147,7 +147,51 @@ final class TrafficStore: ObservableObject {
         loadRecent()
     }
 
+    @Published private(set) var localMemory: FlowMemory?
+    @Published private(set) var peerMemory: FlowMemory?
+    @Published private(set) var memoryEnabled = false
+    @Published private(set) var peerEnabled = false
+    @Published private(set) var peerOffline = false
+    private var memoryTasks: [Task<Void, Never>] = []
+
+    private func startMemory() {
+        guard memoryTasks.isEmpty else { return }
+        memoryEnabled = FileManager.default.fileExists(atPath: MemoryFeed.root.appendingPathComponent("enabled").path)
+        guard memoryEnabled else { return }
+        let peer = MemoryFeed.peer
+        peerEnabled = peer != nil
+        for remote in (peerEnabled ? [false, true] : [false]) {
+            memoryTasks.append(Task { [weak self] in
+                while !Task.isCancelled {
+                    let sample = await Task.detached(priority: .utility) {
+                        remote ? peer.flatMap(MemoryFeed.remote) : MemoryFeed.local()
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    if remote, let self, self.peerOffline != (sample == nil) { self.peerOffline = sample == nil }
+                    if let sample { self?.acceptMemory(sample, remote: remote) }
+                    do { try await Task.sleep(for: .seconds(remote ? 20 : 2)) }
+                    catch { return }
+                }
+            })
+        }
+    }
+
+    private func acceptMemory(_ m: FlowMemory, remote: Bool) {
+        if remote {
+            if peerMemory != m { peerMemory = m }
+        } else if localMemory != m { localMemory = m }
+        let file = MemoryFeed.root.appendingPathComponent(remote ? "peer.claim" : "local.claim")
+        guard m.claim(file, now: Int(Date().timeIntervalSince1970), remote: remote), let messages = m.alerts else { return }
+        let lang = settings.language
+        let host = remote ? L10n.t("对端", "Peer", lang) : L10n.t("本机", "Local", lang)
+        let title = host + L10n.t(" · 内存预警", " · Memory alert", lang)
+        let detail = messages.prefix(3).joined(separator: "\n")
+        triggerAlert(dedupeKey: remote ? "memory.peer" : "memory.local", title: title,
+                     detail: detail, priority: m.level == 4 ? .severe : .warning)
+    }
+
     func start() {
+        startMemory()
         armCodexWakeGrace()
         if wakeObserver == nil {
             wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
@@ -221,6 +265,8 @@ final class TrafficStore: ObservableObject {
     }
 
     func stop() {
+        memoryTasks.forEach { $0.cancel() }
+        memoryTasks.removeAll()
         planTimer?.invalidate()
         codexTimer?.invalidate()
         ambientTimer?.invalidate()

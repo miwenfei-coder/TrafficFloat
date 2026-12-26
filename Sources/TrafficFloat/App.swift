@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             exit(0)
         case .failed:
-            fputs("TrafficFloat: failed to acquire instance lock\n", stderr)
+            fputs("FLOW: failed to acquire instance lock\n", stderr)
             exit(1)
         }
         NSApp.setActivationPolicy(.accessory)
@@ -53,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store.saveSettings()
             let lang = store.settings.language
             store.record(
-                title: L10n.t("流量浮窗已启动", "TrafficFloat started", lang),
+                title: L10n.t("FLOW 已启动", "FLOW started", lang),
                 detail: L10n.t("常驻顶栏菜单栏图标，监控套餐用量与模型状态。", "Running in the menu bar to monitor quotas and model status.", lang),
                 at: Date().timeIntervalSince1970
             )

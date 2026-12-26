@@ -1,4 +1,8 @@
-# TrafficFloat work log
+# FLOW work log
+
+## v1.1.0
+
+FLOW adds an optional local memory watcher, peer summaries over existing SSH, offline timestamps and alert deduplication. See both READMEs for setup and removal.
 
 ## 2026-12-24 — v1.0.0 public release
 

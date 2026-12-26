@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="Resources/AppIcon.png" width="112" height="112" alt="TrafficFloat icon" />
+  <img src="Resources/AppIcon.png" width="112" height="112" alt="FLOW icon" />
 </p>
 
-<h1 align="center">TrafficFloat</h1>
+<h1 align="center">FLOW</h1>
 
 <p align="center">
   A lightweight macOS menu bar monitor for AI model activity, subscription quotas, Codex pool health, and optional VPN throughput.
@@ -13,6 +13,34 @@
 </p>
 
 ---
+
+## Memory on one or two Macs
+
+The optional watcher runs independently every 30 seconds, even after FLOW quits. It requires macOS Command Line Tools with `/usr/bin/python3`. Install FLOW.app in your Applications folder first. Quit FLOW before setup and reopen it after each change. Adjust the path if installed in /Applications.
+
+```sh
+setup="$HOME/Applications/FLOW.app/Contents/Resources/memory/setup_flow.py"
+/usr/bin/python3 -IB "$setup" install
+```
+
+This starts **local-only** monitoring. Each Mac shows pressure, RAM capacity, swap in use and the three largest processes by macOS top MEM. That footprint can exceed physical RAM. A failed peer read shows Offline and the last sample time from this session. Samples older than 90 seconds are stale and cannot alert.
+
+For two-way monitoring, install the watcher on both Macs. Use existing trusted SSH aliases that already work without prompts in each direction. Check host keys separately before connecting. On A choose B’s alias and on B choose A’s alias. Replace the example below with the actual alias on each machine.
+
+```sh
+/usr/bin/python3 -IB "$setup" peer other-mac
+```
+
+FLOW does not edit SSH settings, grant access, or open a listener. The alias uses your existing SSH configuration and permissions. Every 20 seconds, FLOW requests only the peer's fixed summary. It contains sample time, pressure, RAM, swap, the three process names, PIDs and footprints, plus short alerts that may name another process. No command lines or file paths are collected. Peer alerts arrive only while connected. The local watcher stores private summaries under `~/.local/state/flow-memory/` and notifies independently if FLOW does not claim an alert within five seconds. It never stops a process.
+
+Critical pressure alerts immediately, warning pressure after two samples. Process alerts cover growth of at least 2 GiB in about a minute at 8 GiB or more, two samples at 24 GiB or more, or a footprint over RAM capacity. Swap alone does not trigger alerts. Repeated alerts have a 30-minute cooldown unless severity increases.
+
+To stop reading the other Mac, quit FLOW and run the first command. To remove the watcher instead, run the second. Uninstall archives the job and state in Trash. Uninstall before upgrading the watcher, then reinstall and reselect your peer.
+
+```sh
+/usr/bin/python3 -IB "$setup" local
+/usr/bin/python3 -IB "$setup" uninstall
+```
 
 ## Features
 
@@ -27,20 +55,13 @@
 
 - macOS 26.0+
 - Xcode 26+ Command Line Tools (required for macOS 26 Liquid Glass `glassEffect`)
-- **All data sources are optional** — TrafficFloat runs cleanly even if you only use one or two of the tools below.
+- **All data sources are optional** — FLOW runs cleanly even if you only use one or two of the tools below.
 
 ## Quick Start
 
-### Option A — Download Pre-built App (Recommended)
+### Downloads and compatibility
 
-1. Download **`TrafficFloat-v1.0.0-macOS-arm64.zip`** from [GitHub Releases](https://github.com/miwenfei-coder/TrafficFloat/releases/latest) (Apple Silicon, macOS 26+).
-2. Unzip it and move `TrafficFloat.app` into `/Applications` (or `~/Applications`).
-3. Because this build is ad-hoc signed (without a paid Apple Developer ID), if macOS Gatekeeper blocks the first launch, run:
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/TrafficFloat.app
-   ```
-   (Replace `/Applications/` with `~/Applications/` if you placed it there.)
-4. Open `TrafficFloat.app` — look for the rings in the top-right menu bar.
+Download the Apple Silicon archive from [FLOW v1.1.0](https://github.com/miwenfei-coder/TrafficFloat/releases/tag/v1.1.0) and verify its SHA-256. Quit the old version and copy FLOW.app to your user Applications folder. Keep the previous app for rollback. Both share preferences and an instance lock. The app is ad-hoc signed and not notarized.
 
 ### Option B — Build from Source
 
@@ -52,17 +73,17 @@ cd TrafficFloat
 swift test
 
 # Build, ad-hoc sign, and install into ~/Applications/
-./build-app.sh ~/Applications/TrafficFloat.app
+./build-app.sh ~/Applications/FLOW.app
 
 # Launch
-open ~/Applications/TrafficFloat.app
+open ~/Applications/FLOW.app
 ```
 
 Optional: enable or disable Launch at Login from the CLI (or inside **Settings**):
 
 ```sh
-~/Applications/TrafficFloat.app/Contents/MacOS/TrafficFloat --login-item on
-~/Applications/TrafficFloat.app/Contents/MacOS/TrafficFloat --login-item off
+~/Applications/FLOW.app/Contents/MacOS/TrafficFloat --login-item on
+~/Applications/FLOW.app/Contents/MacOS/TrafficFloat --login-item off
 ```
 
 ## Configure for Your Own Models & Tools
@@ -94,7 +115,7 @@ Every integration degrades gracefully when absent — no crashes and no false re
 
 ### 3. Optional: Remote Claude Code over SSH
 
-By default, **Remote Claude SSH host** is blank, so TrafficFloat reads your local `~/.claude` folder directly without using SSH.
+By default, **Remote Claude SSH host** is blank, so FLOW reads your local `~/.claude` folder directly without using SSH.
 
 To monitor Claude Code running on a remote machine:
 
@@ -104,7 +125,7 @@ To monitor Claude Code running on a remote machine:
    chmod 0500 ~/.claude/scripts/read-trafficfloat-status.py
    ```
 3. Ensure passwordless SSH works (`ssh -o BatchMode=yes your-host "python3 ~/.claude/scripts/read-trafficfloat-status.py"`).
-4. In TrafficFloat **Settings → Data Sources**, enter `your-host` and the script path. Configure custom SSH ports or options in `~/.ssh/config` (the host field accepts safe aliases or `user@host` without `:port`).
+4. In FLOW **Settings → Data Sources**, enter `your-host` and the script path. Configure custom SSH ports or options in `~/.ssh/config` (the host field accepts safe aliases or `user@host` without `:port`).
 
 ### 4. Language & Privacy Settings
 
@@ -117,7 +138,7 @@ To monitor Claude Code running on a remote machine:
     }
   }
   ```
-- **Local Claude Quota Cache** (optional): When monitoring local Claude Code without SSH, TrafficFloat checks `~/.claude/state/claude-quota.json` with schema `{"readAt": "<ISO8601|epoch>", "model": "<name>", "windows": [{"name": "5 hours", "usedPercent": 42.5, "resetsAt": "<ISO8601|epoch|null>"}]}` (optional; session status and today's turn count work without it).
+- **Local Claude Quota Cache** (optional): When monitoring local Claude Code without SSH, FLOW checks `~/.claude/state/claude-quota.json` with schema `{"readAt": "<ISO8601|epoch>", "model": "<name>", "windows": [{"name": "5 hours", "usedPercent": 42.5, "resetsAt": "<ISO8601|epoch|null>"}]}` (optional; session status and today's turn count work without it).
 
 ## Privacy & Security
 

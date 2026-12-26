@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="Resources/AppIcon.png" width="112" height="112" alt="TrafficFloat 图标" />
+  <img src="Resources/AppIcon.png" width="112" height="112" alt="FLOW 图标" />
 </p>
 
-<h1 align="center">TrafficFloat（流量与额度）</h1>
+<h1 align="center">FLOW</h1>
 
 <p align="center">
   轻量的 macOS 顶栏监控小工具：一眼看清各家 AI 模型干活状态、订阅额度、Codex 账号池告警，以及可选的 VPN 套餐与网速。
@@ -13,6 +13,34 @@
 </p>
 
 ---
+
+## 单机与双机内存监控
+
+可选巡检每 30 秒采样一次，退出 FLOW 后仍会独立提醒。需要 macOS 命令行工具提供的 `/usr/bin/python3`。请先将 FLOW.app 放到用户的 Applications 目录，配置前退出 FLOW，完成后重新打开。如果安装在 /Applications，请相应调整路径。
+
+```sh
+setup="$HOME/Applications/FLOW.app/Contents/Resources/memory/setup_flow.py"
+/usr/bin/python3 -IB "$setup" install
+```
+
+安装后默认**只看本机**。菜单栏面板和浮窗显示内存压力、物理内存总量、Swap 已用量和占用前三的进程。占用按 macOS top 的 MEM 计算，可能高于物理内存。对端读取失败会标明离线，并保留本次运行中最后一次采样时间。超过 90 秒的数据标为过期，不再触发提醒。
+
+双向查看时，两台 Mac 都安装巡检，并事先核验两个方向的 SSH 主机密钥和免交互登录。A 上填 B 的可信别名，B 上填 A 的可信别名。将下面的示例换成本机已有的 SSH 别名。
+
+```sh
+/usr/bin/python3 -IB "$setup" peer other-mac
+```
+
+FLOW 不修改 SSH 配置、不开监听端口、不授予新权限。连接沿用已有 SSH 配置和权限，每 20 秒仅读取对端固定摘要。摘要包括采样时间、压力、内存、Swap、前三进程名、PID、占用量和简短告警。告警也可能包含其他异常进程名。不会采集命令行或文件路径。跨机提醒仅在连接正常时可用。本地巡检在 `~/.local/state/flow-memory/` 保存私有摘要，若 FLOW 在 5 秒内没有接手，则由巡检发出通知。不会自动结束进程。
+
+压力严重立即提醒，压力警告连续两次才提醒。单进程达到 8 GiB 且约一分钟增长至少 2 GiB、连续两次达到 24 GiB，或超过物理内存时提醒。Swap 存量本身不触发告警。重复提醒冷却 30 分钟，严重程度升级可提前通知。
+
+只想停止读取对端时，退出 FLOW 后运行第一条。要卸载巡检则运行第二条，任务和状态会归档到废纸篓。升级巡检时先卸载，再重新安装并选择对端。
+
+```sh
+/usr/bin/python3 -IB "$setup" local
+/usr/bin/python3 -IB "$setup" uninstall
+```
 
 ## 核心功能
 
@@ -31,16 +59,9 @@
 
 ## 快速上手
 
-### 方式一：直接下载安装包（推荐）
+### 下载与版本兼容
 
-1. 打开 [GitHub Releases 页面](https://github.com/miwenfei-coder/TrafficFloat/releases/latest)，下载 **`TrafficFloat-v1.0.0-macOS-arm64.zip`**（适用于 Apple Silicon 芯片，macOS 26+）。
-2. 解压后把 `TrafficFloat.app` 拖进 `/Applications`（或 `~/Applications`）。
-3. 由于采用本地即席签名（未购买苹果付费开发者证书），首次打开如果提示“无法验证开发者”，在终端运行一行命令解除隔离即可：
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/TrafficFloat.app
-   ```
-   （如果放在 `~/Applications`，把路径里的 `/Applications/` 换成 `~/Applications/`。）
-4. 双击启动 `TrafficFloat.app`，在屏幕右上角顶栏即可看到圆环图标。
+下载 [FLOW v1.1.0](https://github.com/miwenfei-coder/TrafficFloat/releases/tag/v1.1.0) 的 Apple Silicon 压缩包，核对 SHA-256 后解压。退出旧版，将 FLOW.app 放入用户的 Applications 目录。保留旧版用于回退，两版共用配置和单实例锁。应用使用临时签名，未经 Apple 公证。
 
 ### 方式二：从源码编译
 
@@ -52,17 +73,17 @@ cd TrafficFloat
 swift test
 
 # 编译、签名并安装到 ~/Applications/
-./build-app.sh ~/Applications/TrafficFloat.app
+./build-app.sh ~/Applications/FLOW.app
 
 # 启动
-open ~/Applications/TrafficFloat.app
+open ~/Applications/FLOW.app
 ```
 
 可选：用命令行开关登录自启（也可以直接在「设置…」里勾选）：
 
 ```sh
-~/Applications/TrafficFloat.app/Contents/MacOS/TrafficFloat --login-item on
-~/Applications/TrafficFloat.app/Contents/MacOS/TrafficFloat --login-item off
+~/Applications/FLOW.app/Contents/MacOS/TrafficFloat --login-item on
+~/Applications/FLOW.app/Contents/MacOS/TrafficFloat --login-item off
 ```
 
 ## 根据自己的模型与工具进行配置
@@ -104,7 +125,7 @@ open ~/Applications/TrafficFloat.app
    chmod 0500 ~/.claude/scripts/read-trafficfloat-status.py
    ```
 3. 确认免密 SSH 能直接运行：`ssh -o BatchMode=yes 你的主机名 "python3 ~/.claude/scripts/read-trafficfloat-status.py"`。
-4. 在 TrafficFloat **「设置 → 数据源配置」** 里填上你的 SSH 主机名和脚本路径即可。如需自定义端口或 SSH 参数，请在 `~/.ssh/config` 中配置（主机名栏仅接受别名或 `user@host`，不填 `:端口`）。
+4. 在 FLOW **「设置 → 数据源配置」** 里填上你的 SSH 主机名和脚本路径即可。如需自定义端口或 SSH 参数，请在 `~/.ssh/config` 中配置（主机名栏仅接受别名或 `user@host`，不填 `:端口`）。
 
 ### 4. 语言与账号别名
 

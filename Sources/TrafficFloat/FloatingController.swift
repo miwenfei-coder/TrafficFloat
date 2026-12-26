@@ -260,7 +260,7 @@ final class WindowManager {
         if let w = windows[key] { NSApp.activate(); w.makeKeyAndOrderFront(nil); return }
         let view: NSView = kind == .events ? NSHostingView(rootView: EventsView(store: store)) : NSHostingView(rootView: SettingsView(store: store))
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 420), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = kind == .events ? "提醒记录" : "流量浮窗设置"
+        w.title = kind == .events ? "提醒记录" : "FLOW 设置"
         w.contentView = view
         w.isReleasedWhenClosed = false
         w.center()

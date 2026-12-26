@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional read-only status script for TrafficFloat remote Claude Code monitoring.
+"""Optional read-only status script for FLOW remote Claude Code monitoring.
 
 Install on your remote Linux/macOS host as:
     ~/.claude/scripts/read-trafficfloat-status.py

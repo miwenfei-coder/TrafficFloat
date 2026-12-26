@@ -441,7 +441,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
 
         menu.addItem(.separator())
 
-        let quitItem = NSMenuItem(title: L10n.t("退出 TrafficFloat（停止监测）", "Quit TrafficFloat", lang), action: #selector(menuQuit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: L10n.t("退出 FLOW（停止监测）", "Quit FLOW", lang), action: #selector(menuQuit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -493,7 +493,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
             button.title = ""
             button.imagePosition = .imageOnly
             button.toolTip = nil
-            button.setAccessibilityLabel(L10n.t("流量与额度：\(text)", "TrafficFloat: \(text)", store.settings.language))
+            button.setAccessibilityLabel(L10n.t("FLOW：\(text)", "FLOW: \(text)", store.settings.language))
         }
         if hoverPanel?.isVisible == true {
             DispatchQueue.main.async { [weak self] in
@@ -582,7 +582,7 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
     }
 
     private static func formatAccessibilityLabel(activeSummary: String, store: TrafficStore, now: Date, lang: AppLanguage) -> String {
-        let title = L10n.t("流量与额度", "TrafficFloat", lang)
+        let title = L10n.t("FLOW", "FLOW", lang)
         let warnings = highNonCodexWarnings(store: store, now: now)
         if warnings.isEmpty {
             return "\(title) · \(activeSummary)"
