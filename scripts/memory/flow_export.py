@@ -10,12 +10,12 @@ def swap():
     except (ValueError,OSError,subprocess.SubprocessError):pass
     return None
 
-def export(root,now,readings,messages):
+def export(root,now,readings,messages,monitor=None,swap_value=...):
     level,ram,procs=readings
     top=None if procs is None else [
         dict(pid=int(k.split('@')[0]),name=v[1],gib=round(v[0],3))
         for k,v in sorted(procs.items(),key=lambda row:-row[1][0])[:3]]
-    frame=dict(at=now,level=level,ramGiB=ram,swapGiB=swap(),top=top,alerts=messages[:3])
+    frame=dict(at=now,level=level,ramGiB=ram,swapGiB=swap() if swap_value is ... else swap_value,top=top,alerts=messages[:6],monitor=monitor)
     tmp=root/'flow.new'
     with os.fdopen(os.open(tmp,os.O_CREAT|os.O_WRONLY|os.O_NOFOLLOW|os.O_NONBLOCK,0o600),'w') as f:
         st=os.fstat(f.fileno())
@@ -36,12 +36,14 @@ def claim(root,now):
         f.seek(0);f.write(str(now).encode());f.truncate()
         return True
 
-def deliver(root,now,readings,messages,notify):
+def deliver(root,now,readings,messages,notify,monitor=None,swap_value=...):
     try:
-        export(root,now,readings,messages)
+        export(root,now,readings,messages,monitor,swap_value)
         if not messages:return
         time.sleep(5)
         if (root/'paused').exists():return
-        if not claim(root,now):return
+        try:
+            if not claim(root,now):return
+        except BlockingIOError:return
     except (OSError,ValueError,TypeError):pass
     notify(messages)

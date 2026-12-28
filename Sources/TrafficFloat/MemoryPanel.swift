@@ -49,9 +49,10 @@ struct MemoryPanel: View {
         let offline = remote && store.peerOffline
         let fresh = !offline && m?.fresh(Int(date.timeIntervalSince1970), remote: remote) == true
         let level = fresh ? m?.level : nil
-        let color: Color = level == 4 ? .red : level == 2 ? .orange : level == 1 ? .green : .secondary
+        let color: Color = level == 4 ? .red : level == 2 ? .orange : level == 1 && m?.complete == true ? .green : .secondary
         let state = offline ? t("离线","Offline") : m == nil ? t("无数据","Unavailable") : !fresh ? t("已过期","Stale") :
-            level == 1 ? t("正常","Normal") : level == 2 ? t("偏高","High") : level == 4 ? t("严重","Critical") : t("未知","Unknown")
+            level == 4 ? t("压力严重","Critical") : level == 2 ? t("压力偏高","High") :
+            m?.complete != true ? t("数据不全","Incomplete") : t("正常","Normal")
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 Image(systemName: "memorychip")
@@ -65,6 +66,20 @@ struct MemoryPanel: View {
                     Text(t("上次采样", "Last sample"))
                     Text(Date(timeIntervalSince1970: TimeInterval(m.at)), format: .dateTime.month().day().hour().minute().second())
                 }.foregroundStyle(.secondary)
+            }
+            if fresh, let m {
+                if m.monitor == "fault" {
+                    Text(t("监控异常 · 连续采样失败","Monitor fault · repeated sample failures")).foregroundStyle(.orange)
+                } else if m.monitor == "recovering" {
+                    Text(t("监控恢复确认中","Confirming monitor recovery")).foregroundStyle(.secondary)
+                } else if m.monitor == "recovered" && m.complete {
+                    Text(t("监控采样已恢复","Sampling restored")).foregroundStyle(.secondary)
+                } else if !m.complete {
+                    Text(t("部分指标暂缺","Some metrics unavailable")).foregroundStyle(.secondary)
+                }
+                if m.alerts?.contains("内存压力已恢复") == true && m.level == 1 {
+                    Text(t("内存压力已恢复","Pressure restored")).foregroundStyle(.secondary)
+                }
             }
             if fresh, let top = m?.top, !top.isEmpty {
                 ForEach(top.indices, id: \.self) { i in

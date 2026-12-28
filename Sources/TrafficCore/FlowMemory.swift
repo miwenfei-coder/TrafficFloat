@@ -14,6 +14,22 @@ public struct FlowMemory: Decodable, Equatable, Sendable {
     public let top: [Entry]?
     public let alerts: [String]?
 
+    public let monitor: String?
+    public var complete: Bool {
+        level != nil && ramGiB != nil && swapGiB != nil && top?.isEmpty == false
+            && (monitor == nil || monitor == "ok" || monitor == "recovered")
+    }
+    public func healthy(_ now: Int, remote: Bool = false) -> Bool {
+        fresh(now, remote: remote) && complete && level == 1
+    }
+    public var notice: String {
+        let rows = alerts ?? []
+        if level == 4 || rows.contains(where: { $0.hasPrefix("内存压力严重") || $0.hasPrefix("内存压力持续") }) { return "pressure" }
+        if rows.contains(where: { $0.contains("采样不完整") }) { return "monitor" }
+        if !rows.isEmpty && rows.allSatisfy({ $0.contains("已恢复") }) { return "recovery" }
+        return "usage"
+    }
+
     public static func decode(_ data: Data) -> Self? {
         guard data.count <= 16384, let m = try? JSONDecoder().decode(Self.self, from: data),
               m.at > 0, [nil, 1, 2, 4].contains(m.level),

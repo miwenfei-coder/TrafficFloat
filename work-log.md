@@ -1,5 +1,9 @@
 # FLOW work log
 
+## v1.1.1
+
+Added bounded retries, private diagnostic records, independent pressure alerts and two-sample recovery. Updated panel states and regression coverage.
+
 ## v1.1.0
 
 FLOW adds an optional local memory watcher, peer summaries over existing SSH, offline timestamps and alert deduplication. See both READMEs for setup and removal.

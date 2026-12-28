@@ -1766,11 +1766,11 @@ struct AlertPopupView: View {
     var body: some View {
         let lang = store.settings.language
         let alert = store.activeAlert ?? PopupAlert(dedupeKey: "", title: L10n.t("额度提醒", "Quota Alert", lang), detail: "", priority: .warning)
-        let accent: Color = alert.severe ? .red : .orange
+        let accent: Color = alert.restored ? .green : alert.severe ? .red : .orange
         let remain = max(0, store.pendingAlertCount - 1)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                Image(systemName: alert.severe ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
+                Image(systemName: alert.restored ? "checkmark.circle.fill" : alert.severe ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
                     .font(.title3)
                     .foregroundStyle(accent)
                 Text(alert.title)

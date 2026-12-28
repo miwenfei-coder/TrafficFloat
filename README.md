@@ -23,7 +23,9 @@ setup="$HOME/Applications/FLOW.app/Contents/Resources/memory/setup_flow.py"
 /usr/bin/python3 -IB "$setup" install
 ```
 
-This starts **local-only** monitoring. Each Mac shows pressure, RAM capacity, swap in use and the three largest processes by macOS top MEM. That footprint can exceed physical RAM. A failed peer read shows Offline and the last sample time from this session. Samples older than 90 seconds are stale and cannot alert.
+This starts **local-only** monitoring. Each Mac shows pressure, RAM capacity, swap in use and the three largest processes by macOS top MEM. That footprint can exceed physical RAM. A failed peer read shows Offline and clears the previous reading. Samples older than 90 seconds are stale and cannot alert.
+
+Failed measurements get one retry. Three consecutive incomplete samples trigger a monitor fault. Two consecutive successful samples confirm recovery and trigger one recovery notice. Critical memory pressure can still alert without a process list. The local diagnostics file `~/.local/state/flow-memory/diagnostics.jsonl` holds up to 128 entries with timestamps, stage, duration, outcome and attempt number. It omits process names, PIDs, command lines and error text.
 
 For two-way monitoring, install the watcher on both Macs. Use existing trusted SSH aliases that already work without prompts in each direction. Check host keys separately before connecting. On A choose B’s alias and on B choose A’s alias. Replace the example below with the actual alias on each machine.
 
@@ -61,7 +63,7 @@ To stop reading the other Mac, quit FLOW and run the first command. To remove th
 
 ### Downloads and compatibility
 
-Download the Apple Silicon archive from [FLOW v1.1.0](https://github.com/miwenfei-coder/TrafficFloat/releases/tag/v1.1.0) and verify its SHA-256. Quit the old version and copy FLOW.app to your user Applications folder. Keep the previous app for rollback. Both share preferences and an instance lock. The app is ad-hoc signed and not notarized.
+Download the Apple Silicon archive from [FLOW v1.1.1](https://github.com/miwenfei-coder/TrafficFloat/releases/tag/v1.1.1) and verify its SHA-256. Quit the old version and copy FLOW.app to your user Applications folder. Keep the previous app for rollback. Both share preferences and an instance lock. The app is ad-hoc signed and not notarized.
 
 ### Option B — Build from Source
 

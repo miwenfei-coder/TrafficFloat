@@ -60,6 +60,7 @@ struct PopupAlert: Identifiable, Equatable {
     var detail: String
     var priority: Priority
     var severe: Bool { priority >= .severe }
+    var restored: Bool { dedupeKey.hasPrefix("memory.") && (title.hasSuffix("恢复通知") || title.hasSuffix("Recovery")) }
     var isTest: Bool { priority == .test }
 }
 
@@ -169,6 +170,8 @@ final class TrafficStore: ObservableObject {
                     guard !Task.isCancelled else { return }
                     if remote, let self, self.peerOffline != (sample == nil) { self.peerOffline = sample == nil }
                     if let sample { self?.acceptMemory(sample, remote: remote) }
+                    else if remote { self?.peerMemory = nil }
+                    else { self?.localMemory = nil }
                     do { try await Task.sleep(for: .seconds(remote ? 20 : 2)) }
                     catch { return }
                 }
@@ -184,8 +187,14 @@ final class TrafficStore: ObservableObject {
         guard m.claim(file, now: Int(Date().timeIntervalSince1970), remote: remote), let messages = m.alerts else { return }
         let lang = settings.language
         let host = remote ? L10n.t("对端", "Peer", lang) : L10n.t("本机", "Local", lang)
-        let title = host + L10n.t(" · 内存预警", " · Memory alert", lang)
-        let detail = messages.prefix(3).joined(separator: "\n")
+        let title: String
+        switch m.notice {
+        case "pressure": title = host + L10n.t(" · 内存压力预警", " · Memory pressure", lang)
+        case "monitor": title = host + L10n.t(" · 监控异常", " · Monitor fault", lang)
+        case "recovery": title = host + L10n.t(" · 恢复通知", " · Recovery", lang)
+        default: title = host + L10n.t(" · 内存占用预警", " · Memory usage", lang)
+        }
+        let detail = messages.prefix(6).joined(separator: "\n")
         triggerAlert(dedupeKey: remote ? "memory.peer" : "memory.local", title: title,
                      detail: detail, priority: m.level == 4 ? .severe : .warning)
     }

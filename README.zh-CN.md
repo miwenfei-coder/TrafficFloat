@@ -23,7 +23,9 @@ setup="$HOME/Applications/FLOW.app/Contents/Resources/memory/setup_flow.py"
 /usr/bin/python3 -IB "$setup" install
 ```
 
-安装后默认**只看本机**。菜单栏面板和浮窗显示内存压力、物理内存总量、Swap 已用量和占用前三的进程。占用按 macOS top 的 MEM 计算，可能高于物理内存。对端读取失败会标明离线，并保留本次运行中最后一次采样时间。超过 90 秒的数据标为过期，不再触发提醒。
+安装后默认**只看本机**。菜单栏面板和浮窗显示内存压力、物理内存总量、Swap 已用量和占用前三的进程。占用按 macOS top 的 MEM 计算，可能高于物理内存。对端读取失败会标明离线，并清除面板上的上次读数。超过 90 秒的数据标为过期，不再触发提醒。
+
+采样失败会重试一次，连续三轮采样不完整才报监控异常，连续两轮恢复正常后只通知一次。即使进程列表缺失，严重内存压力仍可触发提醒。本机诊断文件 `~/.local/state/flow-memory/diagnostics.jsonl` 最多保留 128 条记录，仅含时间、阶段、耗时、结果类型与尝试次数，不保存进程名、PID、命令行或原始错误。
 
 双向查看时，两台 Mac 都安装巡检，并事先核验两个方向的 SSH 主机密钥和免交互登录。A 上填 B 的可信别名，B 上填 A 的可信别名。将下面的示例换成本机已有的 SSH 别名。
 
@@ -61,7 +63,7 @@ FLOW 不修改 SSH 配置、不开监听端口、不授予新权限。连接沿�
 
 ### 下载与版本兼容
 
-下载 [FLOW v1.1.0](https://github.com/miwenfei-coder/TrafficFloat/releases/tag/v1.1.0) 的 Apple Silicon 压缩包，核对 SHA-256 后解压。退出旧版，将 FLOW.app 放入用户的 Applications 目录。保留旧版用于回退，两版共用配置和单实例锁。应用使用临时签名，未经 Apple 公证。
+下载 [FLOW v1.1.1](https://github.com/miwenfei-coder/TrafficFloat/releases/tag/v1.1.1) 的 Apple Silicon 压缩包，核对 SHA-256 后解压。退出旧版，将 FLOW.app 放入用户的 Applications 目录。保留旧版用于回退，两版共用配置和单实例锁。应用使用临时签名，未经 Apple 公证。
 
 ### 方式二：从源码编译
 
